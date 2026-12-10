@@ -31,6 +31,7 @@ const (
 	viewConfirmDelete
 	viewPortToggle
 	viewConfirmReload
+	viewCheck
 )
 
 type Model struct {
@@ -47,6 +48,7 @@ type Model struct {
 	form         formModel
 	deleteTarget firewall.Rule
 	toggle       portToggleModel
+	check        checkModel
 
 	message string
 	err     error
@@ -113,6 +115,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, loadRulesCmd(m.ctx, m.svc)
 
+	case checkDoneMsg:
+		if msg.port == m.check.port.Value() && msg.from == m.check.from.Value() {
+			m.check.results, m.check.err = msg.results, msg.err
+		}
+		return m, nil
+
 	case tea.KeyMsg:
 		return m.handleKey(msg)
 	}
@@ -127,6 +135,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleConfirmKey(msg)
 	case viewPortToggle:
 		return m.handlePortToggleKey(msg)
+	case viewCheck:
+		return m.handleCheckKey(msg)
 	case viewConfirmReload:
 		m.state = viewList
 		if msg.String() == "y" || msg.String() == "Y" {
@@ -183,6 +193,12 @@ func (m Model) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "p":
 		m.toggle = newPortToggle(m.defaultZone())
 		m.state = viewPortToggle
+		m.err = nil
+		return m, nil
+	case "c":
+		rule, _ := m.selectedRule()
+		m.check = newCheck(rule)
+		m.state = viewCheck
 		m.err = nil
 		return m, nil
 	case "r":
@@ -341,6 +357,8 @@ func (m Model) View() string {
 		)) + "\n\n" + helpStyle.Render("y: confirm  •  any other key: cancel")
 	case viewPortToggle:
 		return m.toggle.View()
+	case viewCheck:
+		return m.check.View()
 	case viewConfirmReload:
 		return okStyle.Render(m.message) + "\n\n" + warnStyle.Render("Reload firewalld now?") + "\n" +
 			dimStyle.Render("The change is already live and saved. A reload drops live-only (non-permanent) rules.") + "\n\n" +
@@ -363,7 +381,7 @@ func (m Model) renderList() string {
 	case m.message != "":
 		b.WriteString(okStyle.Render(m.message) + "\n")
 	}
-	b.WriteString(helpStyle.Render("a: add  •  e: edit  •  d: delete  •  p: toggle port\n/: filter  •  s/S: sort/reverse  •  r: refresh  •  q: quit"))
+	b.WriteString(helpStyle.Render("a: add  •  e: edit  •  d: delete  •  p: toggle port  •  c: check access\n/: filter  •  s/S: sort/reverse  •  r: refresh  •  q: quit"))
 	return b.String()
 }
 

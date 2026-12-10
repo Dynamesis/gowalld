@@ -159,6 +159,7 @@ sudo gowalld check 6379 --from 203.0.113.9 --expect block
 | `a` | Add a rule (full form: action, target, source, comment) |
 | `e` | Edit the selected rule |
 | `d` | Delete the selected rule (asks to confirm) |
+| `c` | **Check access** — like `gowalld check`: enter a port and source IPs, see allowed or blocked and the rule that decides |
 | `p` | **Toggle a port** — the quick, question-at-a-time flow: enter a port or service name, gowalld tells you whether it's currently open or closed, and asks a single yes/no question to flip it (asking for a source restriction first if you're opening it) |
 | `/` | Filter rules; every word must match (`enter` keeps the filter, `esc` clears it) |
 | `s` / `S` | Sort by the next column / reverse the order |
