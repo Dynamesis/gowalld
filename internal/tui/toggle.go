@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 // toggleStep is where the user is in the "enable/disable a port" wizard: a
@@ -19,14 +21,15 @@ const (
 	toggleStepPort toggleStep = iota
 	toggleStepSource
 	toggleStepConfirm
+	toggleStepBlocked
 )
 
 // portToggleModel walks: ask for a port → look it up against the currently
 // loaded rules → if an ALLOW rule already covers it, offer to disable
 // (delete) it; otherwise ask for an optional source restriction and offer to
-// enable (add) it. It only ever considers ALLOW rules when deciding whether
-// a port is "open" — a pre-existing deny/reject rule for the same port is
-// left alone and stays editable through the regular e/d keys.
+// enable (add) it. A deny/reject rule that covers the port, read from the live
+// configuration, makes it BLOCKED instead: flipping an allow rule would not
+// change that, so the deny stays for the user to remove with d.
 type portToggleModel struct {
 	step   toggleStep
 	port   textinput.Model
@@ -39,6 +42,64 @@ type portToggleModel struct {
 	parsedProto   firewall.Protocol
 	parsedService string
 	match         *firewall.Rule // existing ALLOW rule for this port, if any
+
+	block     firewall.PortBlock
+	unchecked bool // some live configuration could not be evaluated
+}
+
+type toggleInspectedMsg struct {
+	port string // what was asked, to drop answers that arrive late
+	in   firewall.Inspection
+	err  error
+}
+
+func inspectPortCmd(ctx context.Context, svc *service.Service, zone, port string) tea.Cmd {
+	return func() tea.Msg {
+		// No address: the question is about the port, not about one client.
+		in, err := svc.Inspect(ctx, zone, "")
+		return toggleInspectedMsg{port: port, in: in, err: err}
+	}
+}
+
+// inspected moves past the port question once the live rules are known.
+func (t *portToggleModel) inspected(in firewall.Inspection) {
+	t.block = firewall.BlockedOn(in, t.parsedPort, t.parsedProto, t.parsedService)
+	t.unchecked = len(in.Unchecked) > 0
+	switch {
+	case t.block.All != nil:
+		t.step = toggleStepBlocked
+	case t.match != nil:
+		t.step = toggleStepConfirm
+	default:
+		t.step = toggleStepSource
+	}
+	t.focusStep()
+}
+
+// notes lists what narrows the OPEN/CLOSED answer.
+func (t portToggleModel) notes() string {
+	var b strings.Builder
+	for _, r := range t.block.Some {
+		b.WriteString(warnStyle.Render(fmt.Sprintf("But %s: %s %s", r.Action, targetLabel(r), denySource(r))) + "\n")
+	}
+	if t.unchecked {
+		b.WriteString(dimStyle.Render("Some rules aren't evaluated here; press c in the list to see them.") + "\n")
+	}
+	if b.Len() > 0 {
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+func denySource(r firewall.Rule) string {
+	s := "from " + sourceLabel(r)
+	if r.Family != "" {
+		s += " (" + r.Family + " only)"
+	}
+	if r.Destination != "" {
+		s += " to " + r.Destination
+	}
+	return s
 }
 
 func newPortToggle(zone string) portToggleModel {
@@ -138,10 +199,22 @@ func (t portToggleModel) View() string {
 
 	case toggleStepSource:
 		b.WriteString(dimStyle.Render(fmt.Sprintf("Port %s is currently CLOSED.", t.summary())) + "\n\n")
+		b.WriteString(t.notes())
 		b.WriteString(formLabelStyle.Render("Source:") + " " + t.source.View() + "\n")
 		b.WriteString("\n" + helpStyle.Render("enter: continue  •  esc: cancel"))
 
+	case toggleStepBlocked:
+		b.WriteString(errorStyle.Render(fmt.Sprintf("Port %s is BLOCKED.", t.summary())) + "\n\n")
+		r := *t.block.All
+		fmt.Fprintf(&b, "By rule: %s %s %s\n", r.Action, targetLabel(r), denySource(r))
+		for _, a := range t.block.Except {
+			fmt.Fprintf(&b, "Except:  allow %s from %s\n", targetLabel(a), sourceLabel(a))
+		}
+		b.WriteString("\nAn allow rule won't open it. Remove the deny rule with d in the list.\n")
+		b.WriteString("\n" + helpStyle.Render("any key: back"))
+
 	case toggleStepConfirm:
+		b.WriteString(t.notes())
 		if t.match != nil {
 			b.WriteString(warnStyle.Render(fmt.Sprintf(
 				"Port %s is currently OPEN (allowed from %s). Disable it?", t.summary(), sourceLabel(*t.match),

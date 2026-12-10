@@ -121,6 +121,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
+	case toggleInspectedMsg:
+		if m.state == viewPortToggle && m.toggle.step == toggleStepPort && msg.port == m.toggle.port.Value() {
+			if msg.err != nil {
+				m.toggle.err = msg.err
+			} else {
+				m.toggle.inspected(msg.in)
+			}
+		}
+		return m, nil
+
 	case tea.KeyMsg:
 		return m.handleKey(msg)
 	}
@@ -277,6 +287,11 @@ func (m Model) handlePortToggleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if m.toggle.step == toggleStepBlocked {
+		m.state = viewList
+		return m, nil
+	}
+
 	if m.toggle.step == toggleStepConfirm {
 		if msg.String() != "y" && msg.String() != "Y" {
 			m.state = viewList
@@ -310,13 +325,7 @@ func (m Model) handlePortToggleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			if m.toggle.err != nil {
 				return m, nil
 			}
-			if m.toggle.match != nil {
-				m.toggle.step = toggleStepConfirm
-			} else {
-				m.toggle.step = toggleStepSource
-			}
-			m.toggle.focusStep()
-			return m, nil
+			return m, inspectPortCmd(m.ctx, m.svc, m.toggle.zone, m.toggle.port.Value())
 		case toggleStepSource:
 			m.toggle.step = toggleStepConfirm
 			m.toggle.focusStep()

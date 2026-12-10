@@ -77,3 +77,23 @@ func TestCheckScreenShowsErrorAndDropsLateResult(t *testing.T) {
 		t.Errorf("late result shown for a changed question:\n%s", next.View())
 	}
 }
+
+func TestToggleShowsDenyAsBlocked(t *testing.T) {
+	m := press(screenModel(), "p")
+	m = press(m, strings.Split("6379", "")...)
+	m = run(t, m)
+	view := m.View()
+	for _, want := range []string{"BLOCKED", "deny 6379/tcp"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("view lacks %q:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, "OPEN") {
+		t.Errorf("blocked port shown as open:\n%s", view)
+	}
+	// Nothing to flip: any key goes back and changes nothing.
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")})
+	if cmd != nil || next.(Model).state != viewList {
+		t.Errorf("y on a blocked port: state=%v cmd=%v", next.(Model).state, cmd != nil)
+	}
+}
