@@ -126,7 +126,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if msg.err != nil {
 				m.toggle.err = msg.err
 			} else {
-				m.toggle.inspected(msg.in)
+				m.toggle.inspected(m.rules, msg.in)
 			}
 		}
 		return m, nil

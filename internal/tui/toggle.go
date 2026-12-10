@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -43,6 +45,7 @@ type portToggleModel struct {
 	parsedService string
 	match         *firewall.Rule // existing ALLOW rule for this port, if any
 
+	through   []string // ports of the service match opens, when asked by port number
 	block     firewall.PortBlock
 	unchecked bool // some live configuration could not be evaluated
 }
@@ -62,8 +65,16 @@ func inspectPortCmd(ctx context.Context, svc *service.Service, zone, port string
 }
 
 // inspected moves past the port question once the live rules are known.
-func (t *portToggleModel) inspected(in firewall.Inspection) {
-	t.block = firewall.BlockedOn(in, t.parsedPort, t.parsedProto, t.parsedService)
+func (t *portToggleModel) inspected(rules []firewall.Rule, in firewall.Inspection) {
+	if t.match == nil && t.parsedService == "" {
+		t.matchService(rules, in.Rules)
+	}
+	// "53" with only a UDP rule means that rule, not TCP.
+	proto := t.parsedProto
+	if proto == "" && t.match != nil && len(t.through) == 0 {
+		proto = t.match.Protocol
+	}
+	t.block = firewall.BlockedOn(in, t.parsedPort, proto, t.parsedService)
 	t.unchecked = len(in.Unchecked) > 0
 	switch {
 	case t.block.All != nil:
@@ -74,6 +85,35 @@ func (t *portToggleModel) inspected(in firewall.Inspection) {
 		t.step = toggleStepSource
 	}
 	t.focusStep()
+}
+
+// matchService finds a port opened by a service rule: only the live rules
+// carry a service's ports, only the listed ones the rule to delete.
+func (t *portToggleModel) matchService(listed, live []firewall.Rule) {
+	number, err := strconv.Atoi(t.parsedPort)
+	if err != nil {
+		return
+	}
+	for _, l := range live {
+		if l.Action != firewall.Allow || l.ServiceName == "" || l.Destination != "" ||
+			(t.parsedProto != "" && l.Protocol != t.parsedProto) || !firewall.PortContains(l.Port, number) {
+			continue
+		}
+		for i, r := range listed {
+			if r.Action != firewall.Allow || r.ServiceName != l.ServiceName || r.Source != l.Source ||
+				(l.Zone != "" && r.Zone != l.Zone) {
+				continue
+			}
+			t.match = &listed[i]
+			for _, p := range live {
+				spec := p.Port + "/" + string(p.Protocol)
+				if p.ServiceName == l.ServiceName && !slices.Contains(t.through, spec) {
+					t.through = append(t.through, spec)
+				}
+			}
+			return
+		}
+	}
 }
 
 // notes lists what narrows the OPEN/CLOSED answer.
@@ -215,7 +255,13 @@ func (t portToggleModel) View() string {
 
 	case toggleStepConfirm:
 		b.WriteString(t.notes())
-		if t.match != nil {
+		if len(t.through) > 0 {
+			b.WriteString(warnStyle.Render(fmt.Sprintf(
+				"Port %s is currently OPEN through service %s (allowed from %s).",
+				t.summary(), t.match.ServiceName, sourceLabel(*t.match),
+			)) + "\n")
+			b.WriteString("Disable the whole service? This closes: " + strings.Join(t.through, ", ") + "\n\n")
+		} else if t.match != nil {
 			b.WriteString(warnStyle.Render(fmt.Sprintf(
 				"Port %s is currently OPEN (allowed from %s). Disable it?", t.summary(), sourceLabel(*t.match),
 			)) + "\n\n")
