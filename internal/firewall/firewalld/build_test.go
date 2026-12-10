@@ -37,7 +37,7 @@ func TestBuildMutationArgs(t *testing.T) {
 			name: "source-scoped -> rich rule",
 			rule: firewall.Rule{Action: firewall.Allow, Protocol: firewall.TCP, Port: "22", Source: "10.0.0.0/8", Comment: "SSH admin"},
 			verb: "add",
-			want: `--zone=public --add-rich-rule=rule family="ipv4" source address="10.0.0.0/8" port port="22" protocol="tcp" accept comment="SSH admin"`,
+			want: `--zone=public --add-rich-rule=rule family="ipv4" source address="10.0.0.0/8" port port="22" protocol="tcp" accept`,
 		},
 		{
 			name: "deny -> rich rule with drop",
@@ -98,12 +98,14 @@ func TestBuildRichRulePortWithoutProtocolDefaultsToTCP(t *testing.T) {
 	}
 }
 
-func TestBuildRichRuleBarePortWithCommentDefaultsToTCP(t *testing.T) {
+// firewalld's rich-rule grammar has no comment attribute, so a comment must
+// never reach firewall-cmd (it fails with INVALID_RULE).
+func TestCommentIsNotSentToFirewalld(t *testing.T) {
 	got, err := buildMutationArgs(firewall.Rule{Action: firewall.Allow, Port: "22", Comment: "SSH admin"}, "public", "add")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := `--zone=public --add-rich-rule=rule family="ipv4" port port="22" protocol="tcp" accept comment="SSH admin"`
+	want := `--zone=public --add-port=22/tcp`
 	if joined := strings.Join(got, " "); joined != want {
 		t.Errorf("buildMutationArgs() = %q, want %q", joined, want)
 	}

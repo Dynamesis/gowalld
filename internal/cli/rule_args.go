@@ -2,10 +2,12 @@ package cli
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
 	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/aburaihan-dev/gowalld/internal/service"
 )
 
 var (
@@ -20,7 +22,7 @@ func addRuleFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&ruleFrom, "from", "", "restrict to a source CIDR (default: any)")
 	cmd.Flags().StringVar(&ruleTo, "to", "", "restrict to a destination CIDR (default: any)")
 	cmd.Flags().StringVar(&ruleIface, "iface", "", "restrict to a network interface")
-	cmd.Flags().StringVar(&ruleComment, "comment", "", "attach a comment to the rule")
+	cmd.Flags().StringVar(&ruleComment, "comment", "", "attach a comment to the rule (ufw only)")
 	cmd.Flags().BoolVar(&ruleOut, "out", false, "apply to outbound traffic instead of inbound")
 }
 
@@ -53,5 +55,12 @@ func runAddRule(cmd *cobra.Command, action firewall.Action, args []string) error
 	if err != nil {
 		return err
 	}
+	warnComment(svc)
 	return svc.AddRule(cmd.Context(), rule)
+}
+
+func warnComment(svc *service.Service) {
+	if ruleComment != "" && svc.Backend() == firewall.Firewalld {
+		fmt.Fprintln(os.Stderr, "warning: firewalld does not support rule comments; the rule is applied without it")
+	}
 }

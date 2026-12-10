@@ -7,6 +7,7 @@ import (
 	"context"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -27,13 +28,20 @@ type SessionInspector interface {
 }
 
 // EnvInspector reads the SSH_CONNECTION environment variable that sshd sets
-// for every session ("client_ip client_port server_ip server_port"). This is
-// best-effort: it only sees the invoking shell's own connection, and misses
-// cases like a screen/tmux session detached from the original SSH login.
-type EnvInspector struct{}
+// for every session ("client_ip client_port server_ip server_port"). sudo
+// strips it by default, so it falls back to the environment of ancestor
+// processes (readable because gowalld runs as root). This is best-effort: it
+// misses cases like a screen/tmux session detached from the original login.
+type EnvInspector struct {
+	ProcRoot  string // default "/proc"
+	ParentPID int    // default os.Getppid()
+}
 
-func (EnvInspector) CurrentSession(_ context.Context) (*Session, bool) {
+func (e EnvInspector) CurrentSession(_ context.Context) (*Session, bool) {
 	raw := os.Getenv("SSH_CONNECTION")
+	if raw == "" {
+		raw = e.ancestorSSHConnection()
+	}
 	fields := strings.Fields(raw)
 	if len(fields) != 4 {
 		return nil, false
@@ -41,40 +49,83 @@ func (EnvInspector) CurrentSession(_ context.Context) (*Session, bool) {
 	return &Session{ClientIP: fields[0], ServerPort: fields[3]}, true
 }
 
+func (e EnvInspector) ancestorSSHConnection() string {
+	root, pid := e.ProcRoot, e.ParentPID
+	if root == "" {
+		root = "/proc"
+	}
+	if pid == 0 {
+		pid = os.Getppid()
+	}
+	for pid > 1 {
+		dir := filepath.Join(root, strconv.Itoa(pid))
+		environ, _ := os.ReadFile(filepath.Join(dir, "environ"))
+		for _, kv := range strings.Split(string(environ), "\x00") {
+			if v, ok := strings.CutPrefix(kv, "SSH_CONNECTION="); ok {
+				return v
+			}
+		}
+		stat, err := os.ReadFile(filepath.Join(dir, "stat"))
+		if err != nil {
+			return ""
+		}
+		// "pid (comm) state ppid ...": comm may itself contain ")" or spaces.
+		f := strings.Fields(string(stat[strings.LastIndexByte(string(stat), ')')+1:]))
+		if len(f) < 2 {
+			return ""
+		}
+		pid, _ = strconv.Atoi(f[1])
+	}
+	return ""
+}
+
 // WouldLockout reports whether, given the resulting rule set and default
-// incoming policy, sess's connection would no longer be permitted. It is a
-// heuristic: rules referencing an opaque ServiceName can't be resolved to a
-// port without the backend's own service registry, so they're treated as
-// NOT covering the session — biasing toward false-positive warnings rather
-// than a missed lockout.
-func WouldLockout(sess *Session, defaultIn firewall.Action, rules []firewall.Rule) bool {
+// incoming policy, sess's connection would no longer be permitted. denyFirst
+// is firewalld's evaluation order (any matching drop/reject beats an accept);
+// otherwise the first matching rule wins, as in ufw. It is a heuristic: of the
+// named services only SSH's own can be resolved to a port, so other names are
+// treated as NOT covering the session — biasing toward false-positive
+// warnings rather than a missed lockout.
+func WouldLockout(sess *Session, defaultIn firewall.Action, rules []firewall.Rule, denyFirst bool) bool {
 	if sess == nil {
 		return false
 	}
+	allowed, matched := false, false
 	for _, r := range rules {
-		if r.Direction == firewall.Out || r.Action != firewall.Allow {
+		if !Covers(sess, r) {
 			continue
 		}
-		if !portCoversSession(r, sess.ServerPort) {
+		if r.Action != firewall.Allow {
+			if denyFirst || !matched {
+				return true
+			}
 			continue
 		}
-		if !sourceMatches(r.Source, sess.ClientIP) {
-			continue
-		}
-		return false // an allow rule still covers this session
+		allowed, matched = true, true
 	}
-	return defaultIn != firewall.Allow
+	return !allowed && defaultIn != firewall.Allow
+}
+
+// Covers reports whether inbound rule r applies to sess's connection.
+func Covers(sess *Session, r firewall.Rule) bool {
+	return sess != nil &&
+		r.Direction != firewall.Out &&
+		r.Protocol != firewall.UDP &&
+		portCoversSession(r, sess.ServerPort) &&
+		sourceMatches(r.Source, sess.ClientIP)
 }
 
 func portCoversSession(r firewall.Rule, serverPort string) bool {
-	if r.Port == "" {
-		// No port restriction: a plain source-scoped allow, or a
-		// service-name rule we can't resolve — conservatively assume it
-		// does NOT cover the session unless it truly has no port field
-		// at all (i.e. genuinely unrestricted by port).
-		return r.ServiceName == ""
+	if r.Port != "" {
+		return portSpecContains(r.Port, serverPort)
 	}
-	return portSpecContains(r.Port, serverPort)
+	switch strings.ToLower(r.ServiceName) {
+	case "": // no port or service: unrestricted by port
+		return true
+	case "ssh", "openssh": // firewalld service / ufw app profile
+		return serverPort == "22"
+	}
+	return false
 }
 
 func portSpecContains(spec, port string) bool {

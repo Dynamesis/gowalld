@@ -13,8 +13,8 @@ import (
 // prepended for persistence). verb is "add" or "remove".
 //
 // firewalld's simple --add-port/--add-service forms can't carry a source
-// restriction, a non-accept action, or a comment, so a rule needs any of
-// those falls back to a rich rule, which can express all of them.
+// restriction or a non-accept action, so a rule needing either falls back to a
+// rich rule. Rule.Comment is deliberately not sent: neither form supports one.
 func buildMutationArgs(rule firewall.Rule, zone, verb string) ([]string, error) {
 	if rule.Direction == firewall.Out {
 		return nil, fmt.Errorf("%w: firewalld zones filter inbound traffic; there is no simple per-rule outbound equivalent to ufw's \"out\"", firewall.ErrUnsupported)
@@ -38,9 +38,9 @@ func buildMutationArgs(rule firewall.Rule, zone, verb string) ([]string, error) 
 }
 
 // useSimpleForm reports whether rule can be expressed with --add-port or
-// --add-service, which only ever mean "accept from anywhere, no comment".
+// --add-service, which only ever mean "accept from anywhere".
 func useSimpleForm(rule firewall.Rule) bool {
-	return rule.Action == firewall.Allow && isAny(rule.Source) && isAny(rule.Destination) && rule.Comment == ""
+	return rule.Action == firewall.Allow && isAny(rule.Source) && isAny(rule.Destination)
 }
 
 func formatPort(rule firewall.Rule) string {
@@ -74,9 +74,9 @@ func buildRichRule(rule firewall.Rule) (string, error) {
 	case rule.Port != "":
 		// Rich rules require an explicit protocol, unlike --add-port (see
 		// formatPort below) which defaults a bare port to tcp. Default here
-		// too so a comment or a source restriction — which both force the
-		// rich-rule path — doesn't turn a previously-fine bare port number
-		// into an error.
+		// too so a source restriction or a deny — which force the rich-rule
+		// path — doesn't turn a previously-fine bare port number into an
+		// error.
 		proto := rule.Protocol
 		if proto == "" {
 			proto = firewall.TCP
@@ -89,10 +89,6 @@ func buildRichRule(rule firewall.Rule) (string, error) {
 		return "", err
 	}
 	b.WriteString(" " + action)
-
-	if rule.Comment != "" {
-		fmt.Fprintf(&b, ` comment="%s"`, sanitizeComment(rule.Comment))
-	}
 	return b.String(), nil
 }
 
@@ -107,13 +103,6 @@ func richAction(a firewall.Action) (string, error) {
 	default:
 		return "", fmt.Errorf("unknown action %q", a)
 	}
-}
-
-// sanitizeComment strips double quotes so the value can't break out of the
-// rich rule's comment="..." attribute; firewalld has no escaping mechanism
-// for them.
-func sanitizeComment(s string) string {
-	return strings.ReplaceAll(s, `"`, "'")
 }
 
 func isAny(s string) bool {

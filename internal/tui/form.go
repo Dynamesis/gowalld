@@ -19,7 +19,7 @@ const (
 )
 
 var fieldLabels = [fieldCount]string{"Action", "Target", "Source", "Comment"}
-var fieldPlaceholders = [fieldCount]string{"allow", "22/tcp or service name", "any or CIDR", "optional"}
+var fieldPlaceholders = [fieldCount]string{"allow", "22/tcp or service name", "any or CIDR", "optional (ufw only)"}
 
 // formModel is the add/edit rule form. It intentionally exposes fewer knobs
 // than the CLI (no --to/--iface/--out): those stay CLI-only for v1, keeping

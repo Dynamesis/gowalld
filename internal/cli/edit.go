@@ -63,6 +63,7 @@ var editCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		warnComment(svc)
 		return svc.EditRule(cmd.Context(), ref, updated)
 	},
 }

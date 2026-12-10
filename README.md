@@ -172,7 +172,8 @@ Use `--config <path>` to point at an entirely different file instead.
 ## Safety
 
 - **Root required.** Both backends need it for nearly everything.
-- **SSH self-lockout guard.** Before any rule change that could cut off your current SSH session, gowalld checks the session's source IP and port against the resulting rule set and refuses unless you pass `--force-lockout-risk`.
+- **SSH self-lockout guard.** Before any rule change that could cut off your current SSH session, gowalld checks the session's source IP and port against the resulting rule set and refuses unless you pass `--force-lockout-risk`. This also works under `sudo`. It is a best-effort check: of the named services it only recognizes `ssh`/`OpenSSH`, and it can't see the original login from a detached `screen`/`tmux` session.
+- **Comments are ufw only.** firewalld rules can't carry a comment, so `--comment` is dropped with a warning there.
 - **Dry-run.** `--dry-run` shows the exact backend commands without running them.
 - **Confirmation prompts.** Destructive actions (`delete`, `edit`, `restore`, `reload`) ask before proceeding, unless `--yes` or `confirm: false` in config.
 - **Restore always previews.** `gowalld restore` computes and prints the diff before applying anything, and never restores a snapshot from the other backend onto a mismatched host.

@@ -146,7 +146,7 @@ func newServiceWithConfirmer(ctx context.Context, confirmer service.Confirmer) (
 		return nil, firewall.ErrNoBackendDetected
 	}
 
-	opts := service.Options{Yes: flagYes, ForceLockoutRisk: flagForceLockoutRisk}
+	opts := service.Options{Yes: flagYes, ForceLockoutRisk: flagForceLockoutRisk, DryRun: flagDryRun}
 	return service.New(fw, confirmer, safety.EnvInspector{}, opts), nil
 }
 

@@ -52,6 +52,8 @@ type Options struct {
 	// ForceLockoutRisk allows a change through even if it would cut off the
 	// current SSH session.
 	ForceLockoutRisk bool
+	// DryRun skips confirmation prompts: nothing is going to be changed.
+	DryRun bool
 }
 
 // Service wraps a firewall.Firewall with the shared safety/UX layer.
@@ -77,6 +79,9 @@ func (s *Service) List(ctx context.Context, opts firewall.ListOptions) ([]firewa
 }
 
 func (s *Service) AddRule(ctx context.Context, rule firewall.Rule) error {
+	if err := s.guardAdd(ctx, rule); err != nil {
+		return err
+	}
 	ok, err := s.confirm(ctx, Low, fmt.Sprintf("Add rule: %s", describeRule(rule)))
 	if err != nil || !ok {
 		return cancelledOr(err)
@@ -96,11 +101,12 @@ func (s *Service) DeleteRule(ctx context.Context, ref firewall.RuleRef) error {
 	if err != nil || !ok {
 		return cancelledOr(err)
 	}
-	return s.fw.DeleteRule(ctx, ref)
+	// Backends match on ID only, so an index has to be resolved here.
+	return s.fw.DeleteRule(ctx, firewall.RuleRef{ID: target.ID, Zone: ref.Zone})
 }
 
 func (s *Service) EditRule(ctx context.Context, ref firewall.RuleRef, updated firewall.Rule) error {
-	_, remaining, err := s.resolveAndRemove(ctx, ref)
+	target, remaining, err := s.resolveAndRemove(ctx, ref)
 	if err != nil {
 		return err
 	}
@@ -111,7 +117,7 @@ func (s *Service) EditRule(ctx context.Context, ref firewall.RuleRef, updated fi
 	if err != nil || !ok {
 		return cancelledOr(err)
 	}
-	return s.fw.EditRule(ctx, ref, updated)
+	return s.fw.EditRule(ctx, firewall.RuleRef{ID: target.ID, Zone: ref.Zone}, updated)
 }
 
 func (s *Service) Reload(ctx context.Context) error {
@@ -204,6 +210,22 @@ func (s *Service) resolveAndRemove(ctx context.Context, ref firewall.RuleRef) (t
 	return target, remaining, nil
 }
 
+// guardAdd checks only a new deny/reject that applies to the current session:
+// adding an allow, or an unrelated block, can't take access away.
+func (s *Service) guardAdd(ctx context.Context, rule firewall.Rule) error {
+	if rule.Action == firewall.Allow || s.opts.ForceLockoutRisk || s.inspector == nil {
+		return nil
+	}
+	if sess, ok := s.inspector.CurrentSession(ctx); !ok || !safety.Covers(sess, rule) {
+		return nil
+	}
+	rules, err := s.fw.ListRules(ctx, firewall.ListOptions{Zone: rule.Zone})
+	if err != nil {
+		return err
+	}
+	return s.guardLockout(ctx, append(rules, rule))
+}
+
 func (s *Service) guardLockout(ctx context.Context, resultingRules []firewall.Rule) error {
 	if s.opts.ForceLockoutRisk || s.inspector == nil {
 		return nil
@@ -216,14 +238,14 @@ func (s *Service) guardLockout(ctx context.Context, resultingRules []firewall.Ru
 	if err != nil {
 		return err
 	}
-	if safety.WouldLockout(sess, status.DefaultIn, resultingRules) {
+	if safety.WouldLockout(sess, status.DefaultIn, resultingRules, s.fw.Backend() == firewall.Firewalld) {
 		return ErrLockoutRisk
 	}
 	return nil
 }
 
 func (s *Service) confirm(ctx context.Context, level RiskLevel, message string) (bool, error) {
-	if s.opts.Yes {
+	if s.opts.Yes || s.opts.DryRun {
 		return true, nil
 	}
 	return s.confirmer.Confirm(ctx, level, message)

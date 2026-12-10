@@ -16,9 +16,15 @@ type fakeFirewall struct {
 	rules   []firewall.Rule
 	deleted []firewall.RuleRef
 	added   []firewall.Rule
+	backend firewall.BackendType
 }
 
-func (f *fakeFirewall) Backend() firewall.BackendType { return firewall.UFW }
+func (f *fakeFirewall) Backend() firewall.BackendType {
+	if f.backend != "" {
+		return f.backend
+	}
+	return firewall.UFW
+}
 func (f *fakeFirewall) Status(context.Context) (*firewall.Status, error) {
 	s := f.status
 	return &s, nil
@@ -108,5 +114,57 @@ func TestAddRuleDeclinedConfirmation(t *testing.T) {
 	}
 	if len(fw.added) != 0 {
 		t.Error("AddRule should not have reached the backend")
+	}
+}
+
+func TestAddRuleLockoutGuard(t *testing.T) {
+	cases := []struct {
+		name    string
+		backend firewall.BackendType
+		rule    firewall.Rule
+		blocked bool
+	}{
+		{"deny ssh port", firewall.Firewalld, firewall.Rule{Action: firewall.Deny, Port: "22"}, true},
+		{"reject ssh service", firewall.Firewalld, firewall.Rule{Action: firewall.Reject, ServiceName: "ssh"}, true},
+		{"deny other port", firewall.Firewalld, firewall.Rule{Action: firewall.Deny, Port: "8081"}, false},
+		{"deny other source", firewall.Firewalld, firewall.Rule{Action: firewall.Deny, Port: "22", Source: "10.0.0.0/8"}, false},
+		{"allow", firewall.Firewalld, firewall.Rule{Action: firewall.Allow, Port: "22"}, false},
+		{"ufw appends after the allow", firewall.UFW, firewall.Rule{Action: firewall.Deny, Port: "22"}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fw := &fakeFirewall{
+				backend: tc.backend,
+				status:  firewall.Status{DefaultIn: firewall.Deny},
+				rules:   []firewall.Rule{{Action: firewall.Allow, ServiceName: "ssh"}},
+			}
+			svc := New(fw, AutoConfirmer{}, testInspector{ip: "203.0.113.5", port: "22"}, Options{})
+			err := svc.AddRule(context.Background(), tc.rule)
+			if tc.blocked && (err != ErrLockoutRisk || len(fw.added) != 0) {
+				t.Fatalf("err = %v, added = %d, want blocked", err, len(fw.added))
+			}
+			if !tc.blocked && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
+func TestDeleteRuleByIndexPassesIDToBackend(t *testing.T) {
+	fw := &fakeFirewall{rules: []firewall.Rule{{ID: "a"}, {ID: "b"}}}
+	svc := New(fw, AutoConfirmer{}, nil, Options{})
+	if err := svc.DeleteRule(context.Background(), firewall.RuleRef{Index: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if len(fw.deleted) != 1 || fw.deleted[0].ID != "b" {
+		t.Fatalf("deleted = %+v, want ID b", fw.deleted)
+	}
+}
+
+func TestDryRunDoesNotPrompt(t *testing.T) {
+	fw := &fakeFirewall{rules: []firewall.Rule{{ID: "a"}}}
+	svc := New(fw, denyConfirmer{}, nil, Options{DryRun: true})
+	if err := svc.DeleteRule(context.Background(), firewall.RuleRef{ID: "a"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
