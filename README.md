@@ -2,7 +2,7 @@
 
 **One command for firewalld and ufw.** A devops CLI that manages both firewall backends through the same simple, `ufw`-style syntax — with built-in backup/restore, dry-run previews, and a guard against locking yourself out over SSH.
 
-[![CI](https://github.com/aburaihan-dev/gowalld/actions/workflows/ci.yml/badge.svg)](https://github.com/aburaihan-dev/gowalld/actions/workflows/ci.yml)
+[![CI](https://github.com/Dynamesis/gowalld/actions/workflows/ci.yml/badge.svg)](https://github.com/Dynamesis/gowalld/actions/workflows/ci.yml)
 
 Works identically on Ubuntu/Debian (`ufw`) and RHEL/AlmaLinux/Fedora (`firewalld`) — gowalld detects which one a host runs and speaks its native tongue underneath, so you don't have to remember two different firewall CLIs across a mixed fleet.
 
@@ -18,7 +18,7 @@ Works identically on Ubuntu/Debian (`ufw`) and RHEL/AlmaLinux/Fedora (`firewalld
 
 ```bash
 # Build from source (requires Go 1.23+)
-git clone https://github.com/aburaihan-dev/gowalld.git
+git clone https://github.com/Dynamesis/gowalld.git
 cd gowalld
 go build -o gowalld ./cmd/gowalld
 sudo mv gowalld /usr/local/bin/
@@ -181,7 +181,7 @@ Use `--config <path>` to point at an entirely different file instead.
 ## Building from source
 
 ```bash
-git clone https://github.com/aburaihan-dev/gowalld.git
+git clone https://github.com/Dynamesis/gowalld.git
 cd gowalld
 go build -o gowalld ./cmd/gowalld
 
@@ -193,7 +193,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o gowalld-linux-amd64 ./cmd/gowa
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o gowalld-linux-arm64 ./cmd/gowalld
 ```
 
-Tagged releases are built for linux/amd64, linux/arm64, linux/arm, and linux/386 via [goreleaser](.goreleaser.yaml); see the [Releases](https://github.com/aburaihan-dev/gowalld/releases) page for prebuilt binaries once a version has been tagged.
+Tagged releases are built for linux/amd64, linux/arm64, linux/arm, and linux/386 via [goreleaser](.goreleaser.yaml); see the [Releases](https://github.com/Dynamesis/gowalld/releases) page for prebuilt binaries once a version has been tagged.
 
 ## Project status
 

@@ -3,7 +3,7 @@ package ufw
 import (
 	"testing"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 const statusVerboseFixture = `Status: active

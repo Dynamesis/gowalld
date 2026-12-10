@@ -3,8 +3,8 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/aburaihan-dev/gowalld/internal/service"
-	"github.com/aburaihan-dev/gowalld/internal/tui"
+	"github.com/Dynamesis/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/tui"
 )
 
 var tuiCmd = &cobra.Command{

@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 var (

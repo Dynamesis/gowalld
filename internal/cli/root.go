@@ -13,15 +13,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/aburaihan-dev/gowalld/internal/config"
-	"github.com/aburaihan-dev/gowalld/internal/detect"
-	gexec "github.com/aburaihan-dev/gowalld/internal/exec"
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/firewall/firewalld"
-	"github.com/aburaihan-dev/gowalld/internal/firewall/ufw"
-	"github.com/aburaihan-dev/gowalld/internal/safety"
-	"github.com/aburaihan-dev/gowalld/internal/service"
-	"github.com/aburaihan-dev/gowalld/internal/version"
+	"github.com/Dynamesis/gowalld/internal/config"
+	"github.com/Dynamesis/gowalld/internal/detect"
+	gexec "github.com/Dynamesis/gowalld/internal/exec"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall/firewalld"
+	"github.com/Dynamesis/gowalld/internal/firewall/ufw"
+	"github.com/Dynamesis/gowalld/internal/safety"
+	"github.com/Dynamesis/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/version"
 )
 
 var (

@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 // DefaultDir is where backups live when no --output-dir/config override is

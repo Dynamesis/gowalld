@@ -3,7 +3,7 @@ package ufw
 import (
 	"strings"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 // buildAddArgs translates a Rule into `ufw` argv. ufw's grammar has two

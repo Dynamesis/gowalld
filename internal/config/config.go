@@ -11,7 +11,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/aburaihan-dev/gowalld/internal/backup"
+	"github.com/Dynamesis/gowalld/internal/backup"
 )
 
 // Config is gowalld's settings, layered flags > env (GOWALLD_*) > --config

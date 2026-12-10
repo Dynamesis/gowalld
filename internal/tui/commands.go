@@ -5,8 +5,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 // Every service.Service call is blocking (it shells out to firewall-cmd/ufw),

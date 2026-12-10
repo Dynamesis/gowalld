@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 var (

@@ -14,8 +14,8 @@ import (
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 type viewState int

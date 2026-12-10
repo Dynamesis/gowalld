@@ -11,9 +11,9 @@ import (
 	"os"
 	"os/user"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/safety"
-	"github.com/aburaihan-dev/gowalld/internal/version"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/safety"
+	"github.com/Dynamesis/gowalld/internal/version"
 )
 
 // ErrCancelled is returned when a confirmation prompt was declined.

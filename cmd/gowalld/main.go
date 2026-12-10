@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aburaihan-dev/gowalld/internal/cli"
+	"github.com/Dynamesis/gowalld/internal/cli"
 )
 
 func main() {

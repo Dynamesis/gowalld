@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
-	"github.com/aburaihan-dev/gowalld/internal/safety"
+	"github.com/Dynamesis/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/safety"
 )
 
 // fakeFirewall is a minimal in-memory firewall.Firewall for exercising

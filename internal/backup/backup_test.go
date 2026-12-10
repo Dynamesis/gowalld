@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 func TestWriteReadRoundTrip(t *testing.T) {

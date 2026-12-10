@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/aburaihan-dev/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 // stdinConfirmer implements service.Confirmer by prompting on the terminal.

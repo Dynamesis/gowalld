@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	gexec "github.com/aburaihan-dev/gowalld/internal/exec"
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	gexec "github.com/Dynamesis/gowalld/internal/exec"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 const binary = "ufw"

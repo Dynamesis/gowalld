@@ -1,6 +1,6 @@
 package tui
 
-import "github.com/aburaihan-dev/gowalld/internal/firewall"
+import "github.com/Dynamesis/gowalld/internal/firewall"
 
 func targetLabel(r firewall.Rule) string {
 	t := r.Port

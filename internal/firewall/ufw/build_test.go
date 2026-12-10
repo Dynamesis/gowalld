@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 func TestBuildAddArgs(t *testing.T) {

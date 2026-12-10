@@ -3,7 +3,7 @@ package tui
 import (
 	"testing"
 
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 func TestResolvePortFindsExistingAllow(t *testing.T) {

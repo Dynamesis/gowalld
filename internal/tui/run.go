@@ -5,7 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/aburaihan-dev/gowalld/internal/service"
+	"github.com/Dynamesis/gowalld/internal/service"
 )
 
 // Run drives the TUI until the user quits. svc must have been built with an

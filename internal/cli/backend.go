@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/aburaihan-dev/gowalld/internal/detect"
+	"github.com/Dynamesis/gowalld/internal/detect"
 )
 
 var backendCmd = &cobra.Command{

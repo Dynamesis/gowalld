@@ -1,4 +1,4 @@
-module github.com/aburaihan-dev/gowalld
+module github.com/Dynamesis/gowalld
 
 go 1.27.1
 

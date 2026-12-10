@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	gexec "github.com/aburaihan-dev/gowalld/internal/exec"
-	"github.com/aburaihan-dev/gowalld/internal/firewall"
+	gexec "github.com/Dynamesis/gowalld/internal/exec"
+	"github.com/Dynamesis/gowalld/internal/firewall"
 )
 
 func TestAddRuleAppliesRuntimeAndPermanent(t *testing.T) {
