@@ -36,7 +36,10 @@ var editCmd = &cobra.Command{
 			return err
 		}
 		warnComment(svc)
-		return svc.EditRule(cmd.Context(), firewall.RuleRef{ID: old.ID, Zone: flagZone}, updated)
+		if err := svc.EditRule(cmd.Context(), firewall.RuleRef{ID: old.ID, Zone: flagZone}, updated); err != nil {
+			return err
+		}
+		return offerReload(cmd.Context(), svc)
 	},
 }
 

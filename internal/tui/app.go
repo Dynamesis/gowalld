@@ -30,6 +30,7 @@ const (
 	viewForm
 	viewConfirmDelete
 	viewPortToggle
+	viewConfirmReload
 )
 
 type Model struct {
@@ -106,6 +107,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.err = nil
 		m.message = msg.verb + " succeeded"
+		// Same offer as the CLI: firewalld only, never after a reload itself.
+		if msg.verb != "reload" && !m.dryRun && m.svc.Backend() == firewall.Firewalld {
+			m.state = viewConfirmReload
+		}
 		return m, loadRulesCmd(m.ctx, m.svc)
 
 	case tea.KeyMsg:
@@ -122,6 +127,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleConfirmKey(msg)
 	case viewPortToggle:
 		return m.handlePortToggleKey(msg)
+	case viewConfirmReload:
+		m.state = viewList
+		if msg.String() == "y" || msg.String() == "Y" {
+			return m, reloadCmd(m.ctx, m.svc)
+		}
+		return m, nil
 	default:
 		return m.handleListKey(msg)
 	}
@@ -330,6 +341,10 @@ func (m Model) View() string {
 		)) + "\n\n" + helpStyle.Render("y: confirm  •  any other key: cancel")
 	case viewPortToggle:
 		return m.toggle.View()
+	case viewConfirmReload:
+		return okStyle.Render(m.message) + "\n\n" + warnStyle.Render("Reload firewalld now?") + "\n" +
+			dimStyle.Render("The change is already live and saved. A reload drops live-only (non-permanent) rules.") + "\n\n" +
+			helpStyle.Render("y: reload  •  any other key: skip")
 	default:
 		return m.renderList()
 	}

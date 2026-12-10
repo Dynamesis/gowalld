@@ -56,7 +56,10 @@ func runAddRule(cmd *cobra.Command, action firewall.Action, args []string) error
 		return err
 	}
 	warnComment(svc)
-	return svc.AddRule(cmd.Context(), rule)
+	if err := svc.AddRule(cmd.Context(), rule); err != nil {
+		return err
+	}
+	return offerReload(cmd.Context(), svc)
 }
 
 func warnComment(svc *service.Service) {

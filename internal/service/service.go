@@ -170,7 +170,7 @@ func (s *Service) EditRule(ctx context.Context, ref firewall.RuleRef, updated fi
 }
 
 func (s *Service) Reload(ctx context.Context) error {
-	ok, err := s.confirm(ctx, Low, "Reload firewall")
+	ok, err := s.confirm(ctx, Low, "Reload firewall? Saved changes are already live; a reload drops live-only (non-permanent) rules")
 	if err != nil || !ok {
 		return cancelledOr(err)
 	}

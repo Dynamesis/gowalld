@@ -59,3 +59,9 @@ func deleteRuleCmd(ctx context.Context, svc *service.Service, ref firewall.RuleR
 		return actionDoneMsg{verb: "delete", err: svc.DeleteRule(ctx, ref)}
 	}
 }
+
+func reloadCmd(ctx context.Context, svc *service.Service) tea.Cmd {
+	return func() tea.Msg {
+		return actionDoneMsg{verb: "reload", err: svc.Reload(ctx)}
+	}
+}

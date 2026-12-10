@@ -35,7 +35,12 @@ var restoreCmd = &cobra.Command{
 			return nil
 		}
 
-		_, err = svc.Restore(cmd.Context(), snap, firewall.RestoreOptions{})
-		return err
+		if _, err = svc.Restore(cmd.Context(), snap, firewall.RestoreOptions{}); err != nil {
+			return err
+		}
+		if len(preview.ToAdd)+len(preview.ToRemove) == 0 {
+			return nil
+		}
+		return offerReload(cmd.Context(), svc)
 	},
 }

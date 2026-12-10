@@ -22,6 +22,9 @@ var deleteCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		return svc.DeleteRule(cmd.Context(), ref)
+		if err := svc.DeleteRule(cmd.Context(), ref); err != nil {
+			return err
+		}
+		return offerReload(cmd.Context(), svc)
 	},
 }
