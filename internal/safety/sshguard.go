@@ -5,7 +5,6 @@ package safety
 
 import (
 	"context"
-	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -112,12 +111,13 @@ func Covers(sess *Session, r firewall.Rule) bool {
 		r.Direction != firewall.Out &&
 		r.Protocol != firewall.UDP &&
 		portCoversSession(r, sess.ServerPort) &&
-		sourceMatches(r.Source, sess.ClientIP)
+		firewall.SourceContains(r.Source, sess.ClientIP)
 }
 
 func portCoversSession(r firewall.Rule, serverPort string) bool {
 	if r.Port != "" {
-		return portSpecContains(r.Port, serverPort)
+		port, err := strconv.Atoi(serverPort)
+		return err == nil && firewall.PortContains(r.Port, port)
 	}
 	switch strings.ToLower(r.ServiceName) {
 	case "": // no port or service: unrestricted by port
@@ -126,52 +126,4 @@ func portCoversSession(r firewall.Rule, serverPort string) bool {
 		return serverPort == "22"
 	}
 	return false
-}
-
-func portSpecContains(spec, port string) bool {
-	target, err := strconv.Atoi(port)
-	if err != nil {
-		return false
-	}
-	for _, part := range strings.Split(spec, ",") {
-		part = strings.TrimSpace(part)
-		if lo, hi, ok := parseRange(part); ok {
-			if target >= lo && target <= hi {
-				return true
-			}
-			continue
-		}
-		if n, err := strconv.Atoi(part); err == nil && n == target {
-			return true
-		}
-	}
-	return false
-}
-
-func parseRange(s string) (lo, hi int, ok bool) {
-	i := strings.Index(s, "-")
-	if i < 0 {
-		return 0, 0, false
-	}
-	lo, err1 := strconv.Atoi(s[:i])
-	hi, err2 := strconv.Atoi(s[i+1:])
-	if err1 != nil || err2 != nil {
-		return 0, 0, false
-	}
-	return lo, hi, true
-}
-
-func sourceMatches(ruleSource, clientIP string) bool {
-	ruleSource = strings.TrimSpace(ruleSource)
-	if ruleSource == "" || strings.EqualFold(ruleSource, "any") {
-		return true
-	}
-	client := net.ParseIP(clientIP)
-	if client == nil {
-		return false
-	}
-	if _, cidr, err := net.ParseCIDR(ruleSource); err == nil {
-		return cidr.Contains(client)
-	}
-	return net.ParseIP(ruleSource).Equal(client)
 }

@@ -134,12 +134,23 @@ gowalld auto-detects which backend is active; override with `--backend firewalld
 | `reject` | Reject traffic with an explicit response |
 | `delete` (`rm`) | Delete a rule by ID or numbered index |
 | `edit` | Change a rule's action/port/source/etc.; anything you don't pass is kept |
+| `check` | Test whether the rules let an address connect to a port |
 | `backup` | Snapshot the current firewall configuration to a file |
 | `restore` | Restore firewall rules from a backup, after previewing the diff |
 | `diff` | Compare a backup file against the live configuration |
 | `reload` | Reload the firewall backend |
 | `backend` | Show which firewall backend gowalld detected, and why |
 | `tui` | Launch the interactive rule browser/editor |
+
+### Checking that rules do what you meant
+
+```bash
+sudo gowalld check 6379 --from 10.0.0.5,203.0.113.9
+sudo gowalld check 6379 --from 10.0.0.5 --expect allow       # exit code for scripts
+sudo gowalld check 6379 --from 203.0.113.9 --expect block
+```
+
+`check` evaluates the active rules and sends no packets. It does not see Docker, firewalld direct rules or policies, interface-to-zone bindings (use `--zone`), other firewalls, or whether anything is listening. Rules it can't evaluate are listed, and `--expect` fails when there are any.
 
 ### Interactive mode (`gowalld tui`)
 

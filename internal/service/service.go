@@ -120,6 +120,15 @@ func (s *Service) addAll(ctx context.Context, rules []firewall.Rule) error {
 	return nil
 }
 
+// Inspect returns the live configuration relevant to traffic from an address.
+func (s *Service) Inspect(ctx context.Context, zone, from string) (firewall.Inspection, error) {
+	inspector, ok := s.fw.(firewall.Inspector)
+	if !ok {
+		return firewall.Inspection{}, firewall.ErrUnsupported
+	}
+	return inspector.Inspect(ctx, zone, from)
+}
+
 // Find returns the rule ref points at.
 func (s *Service) Find(ctx context.Context, ref firewall.RuleRef) (firewall.Rule, error) {
 	target, _, err := s.resolveAndRemove(ctx, ref)

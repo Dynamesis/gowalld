@@ -71,7 +71,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&flagForceLockoutRisk, "force-lockout-risk", false, "proceed even if the change would remove firewall access for the current SSH session")
 	rootCmd.PersistentFlags().StringVar(&flagConfigPath, "config", "", "path to a config file (overrides /etc/gowalld/config.yaml and ~/.config/gowalld/config.yaml)")
 
-	rootCmd.AddCommand(statusCmd, listCmd, allowCmd, denyCmd, rejectCmd, deleteCmd, editCmd, reloadCmd, backendCmd, backupCmd, restoreCmd, diffCmd, tuiCmd)
+	rootCmd.AddCommand(statusCmd, listCmd, allowCmd, denyCmd, rejectCmd, deleteCmd, editCmd, reloadCmd, backendCmd, backupCmd, restoreCmd, diffCmd, tuiCmd, checkCmd)
 }
 
 // applyConfigDefaults fills in any global flag the user didn't explicitly

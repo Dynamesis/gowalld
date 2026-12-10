@@ -167,7 +167,7 @@ func parseActiveZones(out string) []string {
 		if raw[0] == ' ' || raw[0] == '\t' {
 			continue
 		}
-		zones = append(zones, strings.TrimSpace(raw))
+		zones = append(zones, strings.Fields(raw)[0]) // newer releases append "(default)"
 	}
 	return zones
 }
