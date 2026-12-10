@@ -16,8 +16,17 @@ Works identically on Ubuntu/Debian (`ufw`) and RHEL/AlmaLinux/Fedora (`firewalld
 
 ## Quick start
 
+Install with Go (1.27.1+):
+
 ```bash
-# Build from source (requires Go 1.23+)
+go install github.com/Dynamesis/gowalld/cmd/gowalld@latest
+sudo install -m 755 "$(go env GOPATH)/bin/gowalld" /usr/local/bin/   # sudo doesn't search GOPATH
+```
+
+Or build from source:
+
+```bash
+# Build from source (requires Go 1.27.1+)
 git clone https://github.com/Dynamesis/gowalld.git
 cd gowalld
 go build -o gowalld ./cmd/gowalld
