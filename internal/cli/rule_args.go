@@ -19,7 +19,7 @@ var (
 )
 
 func addRuleFlags(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&ruleFrom, "from", "", "restrict to a source CIDR (default: any)")
+	cmd.Flags().StringVar(&ruleFrom, "from", "", "restrict to source IPs/CIDRs, comma-separated (default: any)")
 	cmd.Flags().StringVar(&ruleTo, "to", "", "restrict to a destination CIDR (default: any)")
 	cmd.Flags().StringVar(&ruleIface, "iface", "", "restrict to a network interface")
 	cmd.Flags().StringVar(&ruleComment, "comment", "", "attach a comment to the rule (ufw only)")

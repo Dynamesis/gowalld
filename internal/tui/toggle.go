@@ -49,8 +49,8 @@ func newPortToggle(zone string) portToggleModel {
 	pi.Focus()
 
 	si := textinput.New()
-	si.Placeholder = "any or CIDR"
-	si.CharLimit = 64
+	si.Placeholder = "any, or IPs/CIDRs: a,b"
+	si.CharLimit = 512
 	si.Width = 30
 	si.SetValue("any")
 

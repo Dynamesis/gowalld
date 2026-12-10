@@ -78,15 +78,52 @@ func (s *Service) List(ctx context.Context, opts firewall.ListOptions) ([]firewa
 	return s.fw.ListRules(ctx, opts)
 }
 
+// perSource expands a comma-separated Source into one rule per address, since
+// neither backend takes a list. It validates every address up front, so a typo
+// is rejected before anything has changed.
+func perSource(rule firewall.Rule) ([]firewall.Rule, error) {
+	sources, err := firewall.ParseSources(rule.Source)
+	if err != nil {
+		return nil, err
+	}
+	rules := make([]firewall.Rule, len(sources))
+	for i, src := range sources {
+		rules[i] = rule
+		rules[i].Source = src
+	}
+	return rules, nil
+}
+
 func (s *Service) AddRule(ctx context.Context, rule firewall.Rule) error {
-	if err := s.guardAdd(ctx, rule); err != nil {
+	rules, err := perSource(rule)
+	if err != nil {
 		return err
+	}
+	for _, r := range rules {
+		if err := s.guardAdd(ctx, r); err != nil {
+			return err
+		}
 	}
 	ok, err := s.confirm(ctx, Low, fmt.Sprintf("Add rule: %s", describeRule(rule)))
 	if err != nil || !ok {
 		return cancelledOr(err)
 	}
-	return s.fw.AddRule(ctx, rule)
+	return s.addAll(ctx, rules)
+}
+
+func (s *Service) addAll(ctx context.Context, rules []firewall.Rule) error {
+	for _, r := range rules {
+		if err := s.fw.AddRule(ctx, r); err != nil {
+			return fmt.Errorf("adding %s: %w", describeRule(r), err)
+		}
+	}
+	return nil
+}
+
+// Find returns the rule ref points at.
+func (s *Service) Find(ctx context.Context, ref firewall.RuleRef) (firewall.Rule, error) {
+	target, _, err := s.resolveAndRemove(ctx, ref)
+	return target, err
 }
 
 func (s *Service) DeleteRule(ctx context.Context, ref firewall.RuleRef) error {
@@ -106,18 +143,30 @@ func (s *Service) DeleteRule(ctx context.Context, ref firewall.RuleRef) error {
 }
 
 func (s *Service) EditRule(ctx context.Context, ref firewall.RuleRef, updated firewall.Rule) error {
+	rules, err := perSource(updated)
+	if err != nil {
+		return err
+	}
 	target, remaining, err := s.resolveAndRemove(ctx, ref)
 	if err != nil {
 		return err
 	}
-	if err := s.guardLockout(ctx, append(remaining, updated)); err != nil {
+	if err := s.guardLockout(ctx, append(remaining, rules...)); err != nil {
 		return err
 	}
 	ok, err := s.confirm(ctx, Destructive, fmt.Sprintf("Edit rule to: %s", describeRule(updated)))
 	if err != nil || !ok {
 		return cancelledOr(err)
 	}
-	return s.fw.EditRule(ctx, firewall.RuleRef{ID: target.ID, Zone: ref.Zone}, updated)
+	if err := s.fw.EditRule(ctx, firewall.RuleRef{ID: target.ID, Zone: ref.Zone}, rules[0]); err != nil {
+		return err
+	}
+	if rules[0].Zone == "" {
+		for i := range rules {
+			rules[i].Zone = ref.Zone
+		}
+	}
+	return s.addAll(ctx, rules[1:])
 }
 
 func (s *Service) Reload(ctx context.Context) error {

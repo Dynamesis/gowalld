@@ -57,6 +57,9 @@ gowalld always needs root — both `firewall-cmd` and `ufw` require it for nearl
 # Allow a port, restricted to a source CIDR
 sudo gowalld allow 22/tcp --from 10.0.0.0/8 --comment "SSH admin"
 
+# Several sources at once (one rule per address)
+sudo gowalld allow 6379/tcp --from 10.0.0.5,10.0.0.6,192.168.1.0/24
+
 # Allow a named service instead of a raw port (firewalld service / ufw app profile)
 sudo gowalld allow OpenSSH
 
@@ -130,7 +133,7 @@ gowalld auto-detects which backend is active; override with `--backend firewalld
 | `deny` | Silently drop traffic |
 | `reject` | Reject traffic with an explicit response |
 | `delete` (`rm`) | Delete a rule by ID or numbered index |
-| `edit` | Replace a rule's action/port/source/etc. |
+| `edit` | Change a rule's action/port/source/etc.; anything you don't pass is kept |
 | `backup` | Snapshot the current firewall configuration to a file |
 | `restore` | Restore firewall rules from a backup, after previewing the diff |
 | `diff` | Compare a backup file against the live configuration |
@@ -146,8 +149,12 @@ gowalld auto-detects which backend is active; override with `--backend firewalld
 | `e` | Edit the selected rule |
 | `d` | Delete the selected rule (asks to confirm) |
 | `p` | **Toggle a port** — the quick, question-at-a-time flow: enter a port or service name, gowalld tells you whether it's currently open or closed, and asks a single yes/no question to flip it (asking for a source restriction first if you're opening it) |
+| `/` | Filter rules; every word must match (`enter` keeps the filter, `esc` clears it) |
+| `s` / `S` | Sort by the next column / reverse the order |
 | `r` | Refresh |
 | `q` | Quit |
+
+In the add/edit form, switch **Action** between allow, deny and reject with `←`/`→` or `space`.
 
 Run `gowalld <command> --help` for a command's full flags. Global flags (apply to every command):
 

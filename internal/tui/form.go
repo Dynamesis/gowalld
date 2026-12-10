@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -19,7 +20,7 @@ const (
 )
 
 var fieldLabels = [fieldCount]string{"Action", "Target", "Source", "Comment"}
-var fieldPlaceholders = [fieldCount]string{"allow", "22/tcp or service name", "any or CIDR", "optional (ufw only)"}
+var fieldPlaceholders = [fieldCount]string{"allow", "22/tcp or service name", "any, or IPs/CIDRs: a,b", "optional (ufw only)"}
 
 // formModel is the add/edit rule form. It intentionally exposes fewer knobs
 // than the CLI (no --to/--iface/--out): those stay CLI-only for v1, keeping
@@ -39,7 +40,7 @@ func newForm(zone string) formModel {
 	for i := 0; i < fieldCount; i++ {
 		ti := textinput.New()
 		ti.Placeholder = fieldPlaceholders[i]
-		ti.CharLimit = 128
+		ti.CharLimit = 512
 		ti.Width = 40
 		f.inputs[i] = ti
 	}
@@ -68,6 +69,13 @@ func (f *formModel) focusField(i int) {
 	f.inputs[f.focus].Focus()
 }
 
+var actions = []string{string(firewall.Allow), string(firewall.Deny), string(firewall.Reject)}
+
+func (f *formModel) cycleAction(step int) {
+	i := slices.Index(actions, f.inputs[fieldAction].Value())
+	f.inputs[fieldAction].SetValue(actions[(i+step+len(actions))%len(actions)])
+}
+
 // buildRule validates the form and produces the Rule to submit. Direction
 // is always inbound from the TUI — outbound rules (ufw-only, and uncommon)
 // stay a CLI-only capability (`gowalld allow --out`).
@@ -89,6 +97,10 @@ func (f formModel) buildRule() (firewall.Rule, error) {
 	}
 
 	source := strings.TrimSpace(f.inputs[fieldSource].Value())
+	// Checked here too so a typo keeps the user on the form.
+	if _, err := firewall.ParseSources(source); err != nil {
+		return firewall.Rule{}, err
+	}
 	if strings.EqualFold(source, "any") {
 		source = ""
 	}
@@ -115,6 +127,16 @@ func (f formModel) Update(msg tea.Msg) (formModel, tea.Cmd) {
 			f.focusField(f.focus - 1)
 			return f, nil
 		}
+		// Action is a switch, not free text.
+		if f.focus == fieldAction {
+			switch key.String() {
+			case "right", " ":
+				f.cycleAction(1)
+			case "left":
+				f.cycleAction(-1)
+			}
+			return f, nil
+		}
 	}
 	var cmd tea.Cmd
 	f.inputs[f.focus], cmd = f.inputs[f.focus].Update(msg)
@@ -129,8 +151,15 @@ func (f formModel) View() string {
 	}
 	b.WriteString(titleStyle.Render(title) + "\n\n")
 	for i := 0; i < fieldCount; i++ {
-		b.WriteString(formLabelStyle.Render(fieldLabels[i]+":") + " " + f.inputs[i].View() + "\n")
+		value := f.inputs[i].View()
+		if i == fieldAction {
+			value = "  " + f.inputs[i].Value()
+			if f.focus == fieldAction {
+				value = "‹ " + f.inputs[i].Value() + " ›"
+			}
+		}
+		b.WriteString(formLabelStyle.Render(fieldLabels[i]+":") + " " + value + "\n")
 	}
-	b.WriteString("\n" + helpStyle.Render("tab/shift+tab: move field  •  enter (on last field): submit  •  esc: cancel"))
+	b.WriteString("\n" + helpStyle.Render("←/→/space: switch action  •  tab/shift+tab: move field  •  enter (on last field): submit  •  esc: cancel"))
 	return b.String()
 }

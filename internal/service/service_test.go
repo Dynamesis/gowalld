@@ -16,6 +16,7 @@ type fakeFirewall struct {
 	rules   []firewall.Rule
 	deleted []firewall.RuleRef
 	added   []firewall.Rule
+	edited  []firewall.Rule
 	backend firewall.BackendType
 }
 
@@ -40,8 +41,11 @@ func (f *fakeFirewall) DeleteRule(_ context.Context, ref firewall.RuleRef) error
 	f.deleted = append(f.deleted, ref)
 	return nil
 }
-func (f *fakeFirewall) EditRule(context.Context, firewall.RuleRef, firewall.Rule) error { return nil }
-func (f *fakeFirewall) Reload(context.Context) error                                    { return nil }
+func (f *fakeFirewall) EditRule(_ context.Context, _ firewall.RuleRef, r firewall.Rule) error {
+	f.edited = append(f.edited, r)
+	return nil
+}
+func (f *fakeFirewall) Reload(context.Context) error { return nil }
 func (f *fakeFirewall) Snapshot(context.Context) (*firewall.Snapshot, error) {
 	return &firewall.Snapshot{Rules: f.rules}, nil
 }
@@ -166,5 +170,44 @@ func TestDryRunDoesNotPrompt(t *testing.T) {
 	svc := New(fw, denyConfirmer{}, nil, Options{DryRun: true})
 	if err := svc.DeleteRule(context.Background(), firewall.RuleRef{ID: "a"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestAddRuleOneRulePerSource(t *testing.T) {
+	fw := &fakeFirewall{}
+	svc := New(fw, AutoConfirmer{}, nil, Options{})
+	if err := svc.AddRule(context.Background(), firewall.Rule{Action: firewall.Allow, Port: "6379", Source: "10.0.0.1,10.0.0.2"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(fw.added) != 2 || fw.added[0].Source != "10.0.0.1" || fw.added[1].Source != "10.0.0.2" {
+		t.Fatalf("added = %+v", fw.added)
+	}
+}
+
+// A bad address must be rejected before anything changes: edit deletes first.
+func TestBadSourceChangesNothing(t *testing.T) {
+	fw := &fakeFirewall{rules: []firewall.Rule{{ID: "a"}}}
+	svc := New(fw, AutoConfirmer{}, nil, Options{})
+	rule := firewall.Rule{Action: firewall.Allow, Port: "6379", Source: "10.0.0.1,10.0.0."}
+	if err := svc.AddRule(context.Background(), rule); err == nil {
+		t.Fatal("AddRule: want error")
+	}
+	if err := svc.EditRule(context.Background(), firewall.RuleRef{ID: "a"}, rule); err == nil {
+		t.Fatal("EditRule: want error")
+	}
+	if len(fw.added) != 0 || len(fw.edited) != 0 {
+		t.Fatalf("added = %+v, edited = %+v", fw.added, fw.edited)
+	}
+}
+
+func TestEditRuleWithSeveralSources(t *testing.T) {
+	fw := &fakeFirewall{rules: []firewall.Rule{{ID: "a"}}}
+	svc := New(fw, AutoConfirmer{}, nil, Options{})
+	err := svc.EditRule(context.Background(), firewall.RuleRef{ID: "a"}, firewall.Rule{Action: firewall.Allow, Port: "6379", Source: "10.0.0.1,10.0.0.2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fw.edited) != 1 || fw.edited[0].Source != "10.0.0.1" || len(fw.added) != 1 || fw.added[0].Source != "10.0.0.2" {
+		t.Fatalf("edited = %+v, added = %+v", fw.edited, fw.added)
 	}
 }
