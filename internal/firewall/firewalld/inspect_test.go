@@ -35,7 +35,7 @@ func TestInspect(t *testing.T) {
 	for _, r := range in.Rules {
 		got = append(got, r.ServiceName+":"+r.Port+"/"+string(r.Protocol)+":"+r.Family)
 	}
-	if want := "ssh:22/tcp:|:80/tcp:|:6379/tcp:ipv4"; strings.Join(got, "|") != want {
+	if want := "ssh:22/tcp:|:80/tcp:|:6379/tcp:"; strings.Join(got, "|") != want {
 		t.Errorf("rules = %q, want %q", strings.Join(got, "|"), want)
 	}
 	// A NOT rule can't be evaluated, and must not be read as "from anywhere".

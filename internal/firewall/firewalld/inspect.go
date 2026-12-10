@@ -12,7 +12,6 @@ import (
 var _ firewall.Inspector = (*Backend)(nil)
 
 var (
-	familyRE = regexp.MustCompile(`\bfamily="(ipv[46])"`)
 	// Every rich-rule element the parser understands. Anything left over
 	// (NOT, log, limit, ipset, priority, ...) means the rule can't be trusted.
 	understoodRE = regexp.MustCompile(`^rule\b|\bfamily="ipv[46]"|\b(source|destination) address="[^"]*"|\bservice name="[^"]*"|\bport port="[^"]*" protocol="(tcp|udp)"|\b(accept|drop|reject)\b|\btype="[^"]*"`)
@@ -51,14 +50,10 @@ func (b *Backend) Inspect(ctx context.Context, zone, from string) (firewall.Insp
 				in.Unchecked = append(in.Unchecked, "rich rule: "+line)
 				continue
 			}
-			c := firewall.CheckRule{Rule: rule}
-			if m := familyRE.FindStringSubmatch(line); m != nil {
-				c.Family = m[1]
-			}
-			b.addResolved(ctx, &in, c)
+			b.addResolved(ctx, &in, rule)
 		case key == "services" || key == "ports":
 			for _, r := range parseListAll(line, zone, false).Rules {
-				b.addResolved(ctx, &in, firewall.CheckRule{Rule: r})
+				b.addResolved(ctx, &in, r)
 			}
 		case (key == "forward-ports" || key == "source-ports" || key == "protocols") && strings.TrimSpace(value) != "":
 			in.Unchecked = append(in.Unchecked, line)
@@ -97,7 +92,7 @@ func (b *Backend) zoneFor(ctx context.Context, from string) (string, error) {
 }
 
 // addResolved appends r, replacing a service name with the ports it opens.
-func (b *Backend) addResolved(ctx context.Context, in *firewall.Inspection, r firewall.CheckRule) {
+func (b *Backend) addResolved(ctx context.Context, in *firewall.Inspection, r firewall.Rule) {
 	if r.ServiceName == "" {
 		in.Rules = append(in.Rules, r)
 		return

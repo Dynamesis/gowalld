@@ -50,7 +50,7 @@ func (b *Backend) Inspect(ctx context.Context, _, _ string) (firewall.Inspection
 			r.Action = firewall.Allow // rate limited, but let through
 		}
 		if r.ServiceName == "" {
-			in.Rules = append(in.Rules, firewall.CheckRule{Rule: r})
+			in.Rules = append(in.Rules, r)
 			continue
 		}
 		info, err := b.runner.Run(ctx, gexec.Read, binary, "app", "info", r.ServiceName)
@@ -59,7 +59,7 @@ func (b *Backend) Inspect(ctx context.Context, _, _ string) (firewall.Inspection
 			if m := appPortRE.FindStringSubmatch(strings.TrimRight(line, "\r")); err == nil && m != nil {
 				c := r
 				c.Port, c.Protocol, found = portFromUfw(m[1]), firewall.Protocol(m[2]), true
-				in.Rules = append(in.Rules, firewall.CheckRule{Rule: c})
+				in.Rules = append(in.Rules, c)
 			}
 		}
 		if !found {

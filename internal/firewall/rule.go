@@ -22,6 +22,9 @@ func ComputeID(r Rule) string {
 		normalizeEmpty(r.Interface),
 		normalizeEmpty(r.Zone),
 	}
+	if r.Family != "" { // appended only when set, so other IDs don't change
+		fields = append(fields, r.Family)
+	}
 	sum := sha256.Sum256([]byte(strings.Join(fields, "|")))
 	return hex.EncodeToString(sum[:])[:12]
 }

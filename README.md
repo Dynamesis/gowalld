@@ -200,6 +200,7 @@ Use `--config <path>` to point at an entirely different file instead.
 
 - **Root required.** Both backends need it for nearly everything.
 - **SSH self-lockout guard.** Before any rule change that could cut off your current SSH session, gowalld checks the session's source IP and port against the resulting rule set and refuses unless you pass `--force-lockout-risk`. This also works under `sudo`. It is a best-effort check: of the named services it only recognizes `ssh`/`OpenSSH`, and it can't see the original login from a detached `screen`/`tmux` session.
+- **IPv4 and IPv6.** A `deny` or `reject` without `--from` covers both. On firewalld, rules created that way by v0.1.4 or earlier cover IPv4 only and are listed as `any (ipv4 only)`; delete and re-add them.
 - **Comments are ufw only.** firewalld rules can't carry a comment, so `--comment` is dropped with a warning there.
 - **Reload prompt (firewalld).** After `allow`, `deny`, `reject`, `edit`, `delete` or `restore`, and after a change in the TUI, gowalld offers to reload. It is optional (changes are already live and permanent), defaults to no, and a reload drops live-only rules. `--yes` and `--dry-run` skip the offer.
 - **Dry-run.** `--dry-run` shows the exact backend commands without running them.

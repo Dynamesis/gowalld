@@ -55,11 +55,17 @@ func formatPort(rule firewall.Rule) string {
 // firewalld deduplicates/matches rich rules on exact string form.
 func buildRichRule(rule firewall.Rule) (string, error) {
 	var b strings.Builder
-	family := "ipv4"
-	if looksIPv6(rule.Source) || looksIPv6(rule.Destination) {
-		family = "ipv6"
+	family := rule.Family
+	if !isAny(rule.Source) || !isAny(rule.Destination) {
+		family = "ipv4"
+		if looksIPv6(rule.Source) || looksIPv6(rule.Destination) {
+			family = "ipv6"
+		}
 	}
-	fmt.Fprintf(&b, `rule family="%s"`, family)
+	b.WriteString("rule")
+	if family != "" {
+		fmt.Fprintf(&b, ` family="%s"`, family)
+	}
 
 	if !isAny(rule.Source) {
 		fmt.Fprintf(&b, ` source address="%s"`, rule.Source)

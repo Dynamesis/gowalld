@@ -39,6 +39,9 @@ func printRulesTable(rules []firewall.Rule) error {
 		source := r.Source
 		if source == "" {
 			source = "any"
+			if r.Family != "" {
+				source += " (" + r.Family + " only)"
+			}
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
 			r.ID, r.Action, r.Direction, target, r.Protocol, source, r.Zone, r.Comment)

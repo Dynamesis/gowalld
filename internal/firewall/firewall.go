@@ -68,6 +68,9 @@ type Rule struct {
 	Source string `yaml:"source,omitempty" json:"source,omitempty"`
 	// Destination is a CIDR, usually empty (any).
 	Destination string `yaml:"destination,omitempty" json:"destination,omitempty"`
+	// Family ("ipv4" or "ipv6") limits a firewalld rich rule that names no
+	// address. Empty means both; with an address, the address decides.
+	Family string `yaml:"family,omitempty" json:"family,omitempty"`
 	// Interface restricts the rule to a network interface, usually empty (any).
 	Interface string `yaml:"interface,omitempty" json:"interface,omitempty"`
 

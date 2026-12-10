@@ -13,6 +13,7 @@ var (
 	destRE     = regexp.MustCompile(`\bdestination address="([^"]+)"`)
 	serviceRE  = regexp.MustCompile(`\bservice name="([^"]+)"`)
 	portRE     = regexp.MustCompile(`\bport port="([^"]+)" protocol="(\w+)"`)
+	familyRE   = regexp.MustCompile(`\bfamily="(ipv[46])"`)
 	commentRE  = regexp.MustCompile(`\bcomment="([^"]*)"`)
 	richVerbRE = regexp.MustCompile(`\b(accept|reject|drop)\b`)
 )
@@ -131,6 +132,11 @@ func parseRichRule(line string) (firewall.Rule, bool) {
 			r.Protocol = firewall.TCP
 		case "udp":
 			r.Protocol = firewall.UDP
+		}
+	}
+	if r.Source == "" && r.Destination == "" {
+		if fm := familyRE.FindStringSubmatch(line); fm != nil {
+			r.Family = fm[1]
 		}
 	}
 	if cm := commentRE.FindStringSubmatch(line); cm != nil {

@@ -6,20 +6,13 @@ import (
 	"strings"
 )
 
-// CheckRule is a Rule as the checker sees it: service names resolved to ports,
-// plus the address family it is limited to ("" means both).
-type CheckRule struct {
-	Rule
-	Family string
-}
-
 // Inspection is the live configuration that applies to one source address.
 type Inspection struct {
 	Active    bool
 	Zone      string // firewalld only
 	Default   Action
-	DenyFirst bool // firewalld: any matching drop/reject beats an accept
-	Rules     []CheckRule
+	DenyFirst bool     // firewalld: any matching drop/reject beats an accept
+	Rules     []Rule   // service names resolved to ports
 	Unchecked []string // configuration that could change the answer but isn't evaluated
 }
 
@@ -54,7 +47,7 @@ func Evaluate(in Inspection, q Query) Verdict {
 
 	v := Verdict{Unchecked: append([]string(nil), in.Unchecked...)}
 	ipv6 := strings.Contains(q.From, ":")
-	var match *CheckRule
+	var match *Rule
 	for i := range in.Rules {
 		r := &in.Rules[i]
 		if r.Direction == Out || (r.Protocol != "" && r.Protocol != q.Protocol) ||
@@ -68,7 +61,7 @@ func Evaluate(in Inspection, q Query) Verdict {
 			continue
 		}
 		if r.Destination != "" {
-			v.Unchecked = append(v.Unchecked, fmt.Sprintf("%s %s is limited to destination %s", r.Action, ruleTarget(r.Rule), r.Destination))
+			v.Unchecked = append(v.Unchecked, fmt.Sprintf("%s %s is limited to destination %s", r.Action, ruleTarget(*r), r.Destination))
 			continue
 		}
 		if match == nil || (in.DenyFirst && match.Action == Allow && r.Action != Allow) {
@@ -84,7 +77,7 @@ func Evaluate(in Inspection, q Query) Verdict {
 			source = "any"
 		}
 		v.Action = match.Action
-		v.Reason = fmt.Sprintf("rule: %s %s from %s", match.Action, ruleTarget(match.Rule), source)
+		v.Reason = fmt.Sprintf("rule: %s %s from %s", match.Action, ruleTarget(*match), source)
 	}
 	if in.Zone != "" {
 		v.Reason += " (zone " + in.Zone + ")"

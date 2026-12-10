@@ -43,7 +43,7 @@ func TestBuildMutationArgs(t *testing.T) {
 			name: "deny -> rich rule with drop",
 			rule: firewall.Rule{Action: firewall.Deny, Protocol: firewall.TCP, Port: "23"},
 			verb: "remove",
-			want: `--zone=public --remove-rich-rule=rule family="ipv4" port port="23" protocol="tcp" drop`,
+			want: `--zone=public --remove-rich-rule=rule port port="23" protocol="tcp" drop`,
 		},
 		{
 			name: "reject service from CIDR -> rich rule",
